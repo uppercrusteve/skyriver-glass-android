@@ -1,5 +1,8 @@
 # 天河助手 · GlassShell
 
+[![Android CI](https://github.com/uppercrusteve/skyriver-glass-android/actions/workflows/ci.yml/badge.svg)](https://github.com/uppercrusteve/skyriver-glass-android/actions/workflows/ci.yml)
+
+
 两种模式（`app/src/main/assets/app.config.json` 的 `localApp` 切换）：
 
 ## 1. 天河助手（默认，localApp: true）
