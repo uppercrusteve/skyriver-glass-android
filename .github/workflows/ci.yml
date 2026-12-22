@@ -28,12 +28,19 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Set up Android SDK command-line tools
-        uses: android-actions/setup-android@v3
-
       - name: Install Android platform 37.0 and build-tools 37.0.0
-        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
+        shell: bash
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0"
+          rc=${PIPESTATUS[1]}
+          set -o pipefail
+          exit "$rc"
 
       - name: Build debug APK
         run: chmod +x gradlew && ./gradlew --no-daemon --stacktrace assembleDebug
-
