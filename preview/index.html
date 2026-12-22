@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- Desktop preview harness for the injected liquid-glass layer.
+     Open this file in Chrome/Edge to tune overlay.css / overlay.js without a device. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GlassShell · 液态玻璃层预览</title>
+<link rel="stylesheet" href="../app/src/main/assets/glass/overlay.css">
+<style>
+  body { margin:0; font-family: -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; background:#e9eef5; color:#333; }
+  .preview-bar { position:fixed; top:10px; right:10px; z-index:2147483002; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .preview-bar button { font:12px/1 system-ui; padding:7px 10px; border-radius:999px; border:1px solid rgba(0,0,0,.15); background:#fff; cursor:pointer; }
+  /* mock of the real site: photo background + white login card (Bootstrap 3 + Layui look) */
+  .site { min-height:100vh; background: linear-gradient(160deg,#3b6ea8,#1b2a4a 60%,#0f1b33); padding:40px 16px; }
+  .site::before { content:""; position:fixed; inset:0; background: rgba(0,0,0,.2); }
+  .login-wrapper { max-width:420px; margin:0 auto; position:relative; }
+  .card { background:#fff; border-radius:6px; padding:25px 30px; box-shadow:0 3px 6px -1px rgba(0,0,0,.19); }
+  .card h2 { font-size:18px; text-align:center; margin:0 0 22px; color:#333; }
+  .form-item { position:relative; margin-bottom:18px; }
+  .form-item input { width:100%; height:44px; padding:0 12px 0 40px; border:1px solid #d2d2d2; border-radius:3px; font:14px system-ui; box-sizing:border-box; }
+  .btn { width:100%; height:44px; border:0; border-radius:3px; background:#1E9FFF; color:#fff; font:15px system-ui; }
+  .verify { margin:6px 0 18px; min-height:60px; border:1px dashed #9bb; border-radius:6px; display:grid; place-items:center; color:#567; font-size:12px; background:#f6f9fc; }
+  .article { max-width:720px; margin:40px auto; background:rgba(255,255,255,.92); border-radius:10px; padding:20px 24px; line-height:1.8; position:relative; }
+  .article h3 { margin:0 0 10px; }
+  .cf-mock { display:none; text-align:center; padding-top:12vh; color:#333; font-family:system-ui; }
+  .cf-mock h1 { font-size:24px; font-weight:400; margin:14px 0; }
+  .cf-mock .box { width:300px; margin:0 auto; background:#fff; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.15); padding:20px; text-align:left; }
+  body.cf .site { display:none; } body.cf .cf-mock { display:block; }
+</style>
+</head>
+<body>
+<div class="preview-bar">
+  <button onclick="toggleCf()">模拟 CF 验证页</button>
+  <button onclick="__glass.setTheme({dark:!document.querySelector('.__gls-root').hasAttribute('data-gls-theme')||document.querySelector('.__gls-root').getAttribute('data-gls-theme')==='dark'})">切换明暗</button>
+  <button onclick="loadSim()">模拟加载</button>
+  <button onclick="__glass.toast('这是一条玻璃提示')">Toast</button>
+  <button onclick="location.href='../app/src/main/assets/glass/error.html'">错误页</button>
+</div>
+
+<div class="site">
+  <div class="login-wrapper"><div class="card">
+    <h2>天河 · 登录</h2>
+    <div class="form-item"><input placeholder="账号"></div>
+    <div class="form-item"><input type="password" placeholder="密码"></div>
+    <div class="verify" id="auth-human-widget">Cloudflare Turnstile 小组件位置（应用内会加玻璃边框）</div>
+    <button class="btn">登 录</button>
+  </div></div>
+  <div class="article">
+    <h3>滚动测试</h3>
+    <p>向下滚动时工具栏会自动隐藏，向上滚动时重新出现；长按工具栏可收起成悬浮小球。</p>
+    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. 向下滚动测试工具栏的自动隐藏效果。此页面仅用于在桌面浏览器中调校液态玻璃样式，不代表真实站点内容。</p>
+    <p style="height:1200px"></p>
+  </div>
+</div>
+
+<div class="cf-mock"><div class="cf-wrapper" style="color:#333">
+  <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><circle cx='30' cy='30' r='28' fill='%23f6821f'/></svg>" alt="">
+  <h1>just a moment...</h1>
+  <h2>Verify you are human</h2><div class="box">[ Cloudflare Turnstile 占位 ]</div></div>
+</div>
+
+<script src="../app/src/main/assets/glass/overlay.js"></script>
+<script>
+  window.__glass.boot('', { toolbarAutoHide:true, themeChallengePage:true, frameTurnstile:true, versionName:'preview' });
+  window.__glass.setTheme({dark:true});
+  function toggleCf(){ document.body.classList.toggle('cf'); document.title = document.body.classList.contains('cf') ? 'Just a moment...' : 'GlassShell · 液态玻璃层预览'; }
+  function loadSim(){ var p=0; var t=setInterval(function(){ p=Math.min(100,p+Math.round(5+Math.random()*18)); __glass.setProgress(p); if(p>=100) clearInterval(t); },180); }
+</script>
+</body>
+</html>

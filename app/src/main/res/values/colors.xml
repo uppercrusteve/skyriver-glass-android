@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Color painted behind the transparent system bars (light system theme). -->
+    <color name="chrome_light">#EEF3FA</color>
+    <!-- Color painted behind the transparent system bars (dark system theme). -->
+    <color name="chrome_dark">#03060E</color>
+    <color name="refresh_background">#FFFFFF</color>
+    <color name="refresh_accent">#3B82F6</color>
+</resources>

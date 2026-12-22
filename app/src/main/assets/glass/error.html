@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- GlassShell offline error page. Placeholders are filled by GlassWebViewClient. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>连接失败</title>
+<style>
+  :root { color-scheme: dark; --accent: #6FB6FF; --text: #fff; --dim: rgba(255,255,255,.72); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans CJK SC", "Segoe UI", Roboto, system-ui, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1200px 700px at 15% -10%, rgba(111,182,255,.55), transparent 60%),
+      radial-gradient(900px 600px at 110% 20%, rgba(167,139,250,.35), transparent 60%),
+      linear-gradient(160deg, #0B1324 0%, #13294C 55%, #1F3B66 100%);
+    display: grid; place-items: center; padding: 24px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card {
+    width: min(420px, 100%);
+    padding: 28px 22px 20px;
+    border-radius: 30px;
+    background: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,255,255,.10) 50%, rgba(255,255,255,.20));
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(255,255,255,.16),
+                0 24px 48px rgba(0,0,0,.35);
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .card::before { content:""; position:absolute; inset:-40% -20% auto; height:70%;
+    background: radial-gradient(closest-side, rgba(255,255,255,.35), transparent); pointer-events:none; }
+  .orb { width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 50%; position: relative;
+    background: linear-gradient(135deg, #BFE3FF, #6FB3F2 55%, #1F4E8C);
+    box-shadow: inset 0 2px 4px rgba(255,255,255,.8), inset 0 -6px 12px rgba(0,0,30,.25), 0 12px 28px rgba(80,160,255,.35); }
+  .orb::after { content:""; position:absolute; left: 16px; top: 12px; width: 24px; height: 13px; border-radius: 50%;
+    background: rgba(255,255,255,.75); transform: rotate(-25deg); filter: blur(1px); }
+  h1 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: .3px; }
+  p { margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: var(--dim); }
+  code { display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom;
+    font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.14); color: var(--text); }
+  .code { display:inline-block; margin-bottom: 14px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: linear-gradient(90deg, rgba(111,182,255,.35), rgba(167,139,250,.35)); color: #fff; letter-spacing: .5px; }
+  .row { display: flex; gap: 10px; margin-top: 4px; }
+  button { flex: 1; min-height: 46px; border: 0; border-radius: 16px; font: inherit; font-size: 15px; font-weight: 600;
+    cursor: pointer; color: var(--text); background: rgba(255,255,255,.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.14);
+    transition: transform .2s cubic-bezier(.2,.8,.2,1.3), background .2s; -webkit-tap-highlight-color: transparent; }
+  button:active { transform: scale(.95); background: rgba(255,255,255,.28); }
+  button.primary { background: linear-gradient(135deg, #6FB6FF, #8F7CF5); color: #0B1324; box-shadow: 0 10px 24px rgba(111,182,255,.35), inset 0 1px 0 rgba(255,255,255,.6); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="orb"></div>
+    <h1>无法连接到网站</h1>
+    <div class="code">错误 __ERROR_CODE__</div>
+    <p>__ERROR_MSG__<br><code>__URL__</code></p>
+    <div class="row">
+      <button class="primary" onclick="retry()">重试</button>
+      <button onclick="back()">返回</button>
+      <button onclick="ext()">浏览器打开</button>
+    </div>
+  </div>
+  <script>
+    var TARGET = "__URL_ENC__";
+    function decode(){ try { return decodeURIComponent(TARGET.replace(/\+/g, "%20")); } catch(e){ return ""; } }
+    function bridge(){ return window.GlassBridge; }
+    function retry(){ var b = bridge(); if (b) b.openUrl(decode()); else location.reload(); }
+    function back(){ var b = bridge(); if (b) b.back(); else history.back(); }
+    function ext(){ var b = bridge(); if (b) b.openExternal(decode()); else if (window.__glass) window.__glass.toast("没有可用的浏览器"); }
+  </script>
+</body>
+</html>

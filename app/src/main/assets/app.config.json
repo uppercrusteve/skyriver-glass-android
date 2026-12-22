@@ -1,0 +1,19 @@
+{
+  "_comment": "GlassShell runtime configuration. localApp=true loads the bundled HTML app; set false to return to the web shell.",
+  "localApp": true,
+  "startUrl": "file:///android_asset/app/index.html",
+  "allowedHosts": [
+    "skyriver.icu",
+    "skyriver.top",
+    "www.skyriver.top",
+    "yyds.skyriver.top"
+  ],
+  "stripWebViewMarker": true,
+  "userAgentAppend": "",
+  "toolbarAutoHide": true,
+  "pullToRefresh": true,
+  "externalLinks": "customtab",
+  "themeChallengePage": true,
+  "frameTurnstile": true,
+  "desktopMode": false
+}

@@ -1,0 +1,459 @@
+/* ============================================================
+   GlassShell — liquid glass overlay (injected, additive only)
+   Every element is namespaced with `__gls` and reset with `all: initial`
+   so page styles (Bootstrap / Layui / …) never leak in.
+   ============================================================ */
+
+.__gls-root {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483000;
+  --gls-accent: #6FB6FF;
+  --gls-accent-2: #A78BFA;
+  --gls-text: #FFFFFF;
+  --gls-text-dim: rgba(255, 255, 255, 0.72);
+  /* Smoky glass reads on both light and dark page content (the layer cannot sample the backdrop). */
+  --gls-base: rgba(16, 26, 44, 0.46);
+  --gls-tint: linear-gradient(135deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.07) 48%, rgba(255, 255, 255, 0.18) 100%);
+  --gls-hover: rgba(255, 255, 255, 0.16);
+  --gls-pressed: rgba(255, 255, 255, 0.26);
+  --gls-blur: 22px;
+  --gls-saturate: 170%;
+  --gls-radius: 28px;
+  --gls-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.32),
+    0 4px 10px rgba(0, 0, 0, 0.20);
+  --gls-icon-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+  --gls-inset-top: 0px;
+  --gls-inset-right: 0px;
+  --gls-inset-bottom: 0px;
+  --gls-inset-left: 0px;
+  --gls-font: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans CJK SC", "Segoe UI", Roboto, system-ui, sans-serif;
+  --gls-ease: cubic-bezier(0.22, 0.9, 0.28, 1.2);
+}
+/* Light variant (opt-in via __glass.setTheme({dark:false})); only suitable for dark page content. */
+.__gls-root[data-gls-theme="light"] {
+  --gls-text: #0F1B2D;
+  --gls-text-dim: rgba(15, 27, 45, 0.68);
+  --gls-base: rgba(255, 255, 255, 0.64);
+  --gls-tint: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.28) 48%, rgba(255, 255, 255, 0.50) 100%);
+  --gls-hover: rgba(15, 27, 45, 0.08);
+  --gls-pressed: rgba(15, 27, 45, 0.16);
+  --gls-shadow:
+    0 16px 36px rgba(20, 40, 80, 0.16),
+    0 4px 10px rgba(20, 40, 80, 0.10);
+  --gls-icon-shadow: none;
+}
+
+/* ---------- shared glass material ---------- */
+.__gls-glass {
+  position: relative;
+  background-color: var(--gls-base);
+  background-image: var(--gls-tint);
+  -webkit-backdrop-filter: blur(var(--gls-blur)) saturate(var(--gls-saturate));
+  backdrop-filter: blur(var(--gls-blur)) saturate(var(--gls-saturate));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    var(--gls-shadow);
+  color: var(--gls-text);
+  font-family: var(--gls-font);
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
+}
+/* specular rim: a 1px conic ring that reads as refraction at the edge */
+.__gls-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(from 200deg,
+      rgba(255, 255, 255, 0) 0deg,
+      rgba(255, 255, 255, 0.95) 70deg,
+      rgba(255, 255, 255, 0.10) 150deg,
+      rgba(255, 255, 255, 0.55) 230deg,
+      rgba(255, 255, 255, 0) 320deg,
+      rgba(255, 255, 255, 0.95) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* ---------- top progress line ---------- */
+.__gls-progress {
+  position: fixed;
+  top: var(--gls-inset-top);
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 2147483001;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.__gls-progress[data-gls-on="1"] { opacity: 1; }
+.__gls-progress > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, var(--gls-accent), #FFFFFF 70%, var(--gls-accent-2));
+  box-shadow: 0 0 10px var(--gls-accent), 0 0 2px rgba(255, 255, 255, 0.9);
+  transition: width 0.25s ease-out;
+}
+
+/* ---------- floating toolbar ---------- */
+.__gls-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + var(--gls-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  pointer-events: auto;
+  z-index: 2147483000;
+  transition:
+    transform 0.5s var(--gls-ease),
+    opacity 0.3s ease;
+  touch-action: manipulation;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.__gls-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(140px 70px at var(--gls-mx, 30%) -20%, rgba(255, 255, 255, 0.55), transparent 70%),
+    radial-gradient(90px 50px at 80% 120%, rgba(124, 196, 255, 0.25), transparent 70%);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+}
+.__gls-bar[data-gls-hidden="1"] {
+  transform: translateX(-50%) translateY(calc(100% + 30px));
+  opacity: 0;
+  pointer-events: none;
+}
+.__gls-bar[data-gls-collapsed="1"] {
+  transform: translateX(-50%) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.__gls-sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  border-radius: 1px;
+}
+
+.__gls-btn {
+  all: initial;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: var(--gls-text);
+  cursor: pointer;
+  position: relative;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform 0.28s var(--gls-ease),
+    background 0.2s ease,
+    opacity 0.2s ease;
+}
+.__gls-btn:hover { background: var(--gls-hover); }
+.__gls-btn:active {
+  transform: scale(0.88);
+  background: var(--gls-pressed);
+}
+.__gls-btn[data-gls-disabled="1"] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.__gls-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  filter: var(--gls-icon-shadow);
+}
+.__gls-btn[data-act="reload"] svg { transition: transform 0.5s var(--gls-ease); }
+.__gls-bar[data-gls-loading="1"] .__gls-btn[data-act="reload"] svg { animation: __gls-spin 1s linear infinite; }
+.__gls-btn[data-act="reload"] svg.stop { fill: currentColor; stroke: none; }
+
+/* ---------- collapsed orb ---------- */
+.__gls-orb {
+  position: fixed;
+  right: calc(14px + var(--gls-inset-right));
+  bottom: calc(18px + var(--gls-inset-bottom));
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 2147483000;
+  transition: transform 0.4s var(--gls-ease), opacity 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.__gls-orb:active { transform: scale(0.9); }
+.__gls-orb[data-gls-on="0"] {
+  transform: scale(0.4) translateY(40px);
+  opacity: 0;
+  pointer-events: none;
+}
+.__gls-orb svg { width: 24px; height: 24px; fill: none; stroke: var(--gls-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+/* ---------- Cloudflare status card ---------- */
+.__gls-cfcard {
+  position: fixed;
+  bottom: calc(86px + var(--gls-inset-bottom));
+  left: 50%;
+  transform: translate(-50%, 16px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px 9px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 2147483000;
+  opacity: 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.4s ease, transform 0.5s var(--gls-ease);
+}
+.__gls-cfcard[data-gls-on="1"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* when the toolbar is collapsed the card can sit lower */
+.__gls-root .__gls-orb[data-gls-on="1"] ~ .__gls-cfcard,
+.__gls-cfcard[data-gls-low="1"] {
+  bottom: calc(18px + var(--gls-inset-bottom));
+}
+.__gls-cfcard .__gls-ring {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  border: 2.5px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--gls-accent);
+  animation: __gls-spin 0.9s linear infinite;
+  filter: drop-shadow(0 0 4px var(--gls-accent));
+}
+.__gls-root[data-gls-theme="light"] .__gls-cfcard .__gls-ring { border-color: rgba(15, 27, 45, 0.15); }
+
+/* ---------- bottom sheet ---------- */
+.__gls-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 14, 28, 0.38);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+  visibility: hidden;
+  z-index: 2147482999;
+  opacity: 0;
+  transition: opacity 0.28s ease, visibility 0s linear 0.28s;
+}
+/* Only while visible may the scrim take touches; an invisible scrim must never block the page. */
+.__gls-scrim[data-gls-on="1"] {
+  pointer-events: auto;
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.28s ease, visibility 0s linear 0s;
+}
+.__gls-sheet {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(86px + var(--gls-inset-bottom));
+  padding: 8px;
+  border-radius: var(--gls-radius);
+  pointer-events: none;
+  visibility: hidden;
+  z-index: 2147483000;
+  opacity: 0;
+  transform: translateY(18px) scale(0.98);
+  transform-origin: 50% 100%;
+  transition: opacity 0.28s ease, transform 0.45s var(--gls-ease), visibility 0s linear 0.45s;
+}
+.__gls-sheet[data-gls-on="1"] {
+  pointer-events: auto;
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.28s ease, transform 0.45s var(--gls-ease), visibility 0s linear 0s;
+}
+.__gls-item {
+  all: initial;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 18px;
+  color: var(--gls-text);
+  font-family: var(--gls-font);
+  font-size: 15px;
+  line-height: 1.2;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+.__gls-item:hover { background: var(--gls-hover); }
+.__gls-item:active { background: var(--gls-pressed); }
+.__gls-item svg { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: var(--gls-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.__gls-item small { margin-left: auto; font-size: 12px; color: var(--gls-text-dim); }
+.__gls-sheet-title {
+  all: initial;
+  display: block;
+  padding: 10px 14px 6px;
+  font-family: var(--gls-font);
+  font-size: 12px;
+  color: var(--gls-text-dim);
+  letter-spacing: 0.4px;
+}
+.__gls-sheet hr {
+  all: initial;
+  display: block;
+  height: 1px;
+  margin: 4px 10px;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 1px;
+}
+.__gls-root[data-gls-theme="light"] .__gls-sheet hr { background: rgba(15, 27, 45, 0.10); }
+
+/* ---------- toast ---------- */
+.__gls-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + var(--gls-inset-bottom));
+  transform: translate(-50%, 10px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-family: var(--gls-font);
+  font-size: 13px;
+  color: var(--gls-text);
+  pointer-events: none;
+  z-index: 2147483001;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.4s var(--gls-ease);
+  white-space: nowrap;
+  max-width: calc(100vw - 40px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.__gls-toast[data-gls-on="1"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- experimental: SVG refraction (enabled via config.refraction) ---------- */
+.__gls-root[data-gls-refract="1"] .__gls-glass {
+  -webkit-backdrop-filter: url("#__gls-refract") blur(var(--gls-blur)) saturate(var(--gls-saturate));
+  backdrop-filter: url("#__gls-refract") blur(var(--gls-blur)) saturate(var(--gls-saturate));
+}
+
+/* ---------- page-level theming (only when a Cloudflare interstitial is detected) ---------- */
+html[data-gls-cf="challenge"],
+html[data-gls-cf="challenge"] body {
+  background: transparent !important;
+}
+html[data-gls-cf="challenge"] {
+  background:
+    radial-gradient(1200px 700px at 15% -10%, rgba(111, 182, 255, 0.55), transparent 60%),
+    radial-gradient(900px 600px at 110% 20%, rgba(167, 139, 250, 0.35), transparent 60%),
+    radial-gradient(800px 500px at 50% 120%, rgba(78, 205, 196, 0.30), transparent 60%),
+    linear-gradient(160deg, #0B1324 0%, #13294C 55%, #1F3B66 100%) !important;
+  min-height: 100%;
+}
+html[data-gls-cf="challenge"] body {
+  color-scheme: dark;
+}
+/* Cloudflare's interstitial uses dark text on white; switch it to light text on the themed backdrop.
+   (Text content and the challenge widget itself are untouched.) */
+html[data-gls-cf="challenge"] body,
+html[data-gls-cf="challenge"] .main-wrapper,
+html[data-gls-cf="challenge"] .cf-wrapper,
+html[data-gls-cf="challenge"] #challenge-success-text,
+html[data-gls-cf="challenge"] #challenge-stage,
+html[data-gls-cf="challenge"] h1,
+html[data-gls-cf="challenge"] h1 span,
+html[data-gls-cf="challenge"] h2,
+html[data-gls-cf="challenge"] p,
+html[data-gls-cf="challenge"] label,
+html[data-gls-cf="challenge"] small,
+html[data-gls-cf="challenge"] .cf-alert,
+html[data-gls-cf="challenge"] #cf-please-wait,
+html[data-gls-cf="challenge"] .cf-turnstile-label,
+html[data-gls-cf="challenge"] field-label {
+  color: #E8EFF9 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+html[data-gls-cf="challenge"] a {
+  color: #9CCBFF !important;
+}
+html[data-gls-cf="challenge"] .cf-alert.cf-alert-error,
+html[data-gls-cf="challenge"] .cf-alert-error {
+  background: rgba(255, 99, 99, 0.18) !important;
+  border-color: rgba(255, 120, 120, 0.35) !important;
+}
+
+/* ---------- in-page Turnstile widget: glass frame (iframe itself is untouched) ---------- */
+#auth-human-widget,
+.cf-turnstile {
+  position: relative;
+  padding: 8px;
+  margin: 4px 0;
+  border-radius: 20px;
+  background-color: rgba(255, 255, 255, 0.30);
+  background-image: linear-gradient(135deg, rgba(111, 182, 255, 0.22), rgba(255, 255, 255, 0.10) 50%, rgba(167, 139, 250, 0.18));
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(111, 182, 255, 0.35),
+    0 10px 24px rgba(30, 60, 120, 0.16);
+}
+#auth-human-widget iframe,
+.cf-turnstile iframe {
+  border-radius: 12px;
+}
+
+@keyframes __gls-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .__gls-bar, .__gls-orb, .__gls-sheet, .__gls-cfcard, .__gls-btn, .__gls-progress > i { transition: none !important; }
+}

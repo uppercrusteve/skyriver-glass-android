@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<!-- 天河助手 — iOS 26 Liquid Glass 美学重构版 -->
+<html lang="zh-CN" data-theme="light" class="perf-safe">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" id="metaThemeColor" content="#EEF3FA">
+<title>天河助手</title>
+<script>
+/* Frame-0 native inset receiver for MainActivity.pushInsetsToOverlay */
+(function () {
+  var baseBottom = 0;
+  function applyInsets(i) {
+    if (!i) return;
+    var dpr = window.devicePixelRatio || 1;
+    var topDp = Math.round((+i.top || 0) / dpr);
+    var rightDp = Math.round((+i.right || 0) / dpr);
+    var bottomDp = Math.round((+i.bottom || 0) / dpr);
+    var leftDp = Math.round((+i.left || 0) / dpr);
+    var root = document.documentElement;
+    if (topDp > 0) root.style.setProperty('--safe-top', topDp + 'px');
+    if (leftDp >= 0) root.style.setProperty('--safe-left', leftDp + 'px');
+    if (rightDp >= 0) root.style.setProperty('--safe-right', rightDp + 'px');
+    if (bottomDp > 96) {
+      root.classList.add('kb-open');
+      root.style.setProperty('--safe-bottom', baseBottom + 'px');
+    } else {
+      baseBottom = bottomDp;
+      root.classList.remove('kb-open');
+      root.style.setProperty('--safe-bottom', bottomDp + 'px');
+    }
+  }
+  window.__glass = {
+    __version: '2.1.0',
+    boot: function () {},
+    setInsets: applyInsets,
+    setTheme: function () {},
+    setProgress: function () {},
+    onPageStarted: function () {},
+    setPageUrl: function () {},
+    toast: function (m) { if (window.__thToast) window.__thToast(m); }
+  };
+})();
+</script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- iOS 26 柔和呼吸流光壁纸层（全屏延伸至状态栏与手势条背后） -->
+<div id="bg" aria-hidden="true">
+  <div class="mesh mesh-1"></div>
+  <div class="mesh mesh-2"></div>
+  <div class="mesh mesh-3"></div>
+  <div class="mesh mesh-4"></div>
+</div>
+
+<!-- 场景包裹层（打开 iOS Sheet 时实现原版景深微缩效果） -->
+<div class="app-stage" id="appStage">
+
+  <!-- iOS 26 顶部悬浮导航栏（滚动渐显毛玻璃与居中标题） -->
+  <header class="ios-nav" id="iosNav">
+    <div class="ios-nav-blur" aria-hidden="true"></div>
+    <div class="ios-nav-inner">
+      <div class="nav-side nav-left">
+        <button class="liquid-pill status-capsule" id="statusCapsule" type="button" title="点击检测节点延迟">
+          <span class="status-dot" id="statusDot"></span>
+          <span class="host-label" id="hostChip">就绪</span>
+        </button>
+      </div>
+
+      <div class="ios-nav-title" id="navInlineTitle">乐跑 · 强国</div>
+
+      <div class="nav-side nav-right">
+        <button class="liquid-pill balance-capsule" id="balanceChip" type="button" hidden>
+          <span class="bal-sym">¥</span>
+          <span id="balanceChipVal">--</span>
+        </button>
+        <button class="liquid-pill orb-btn" id="btnThemeToggle" type="button" aria-label="切换浅色或深色主题">
+          <svg class="ico ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.2M12 19.6v2.2M4.93 4.93l1.55 1.55M17.52 17.52l1.55 1.55M2.2 12h2.2M19.6 12h2.2M4.93 19.07l1.55-1.55M17.52 6.48l1.55-1.55"/></svg>
+          <svg class="ico ico-moon" viewBox="0 0 24 24"><path d="M20.8 14.3A8.5 8.5 0 0 1 9.7 3.2a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ==================== 视图 0：乐跑 · 强国（单页双分区） ==================== -->
+    <section class="view" id="view-lerun" data-title="乐跑 · 强国">
+      <div class="lerun-head">
+        <div>
+          <div class="eyebrow"><span class="live-dot"></span> CAMPUS MOTION</div>
+          <h1 class="large-title">乐跑 · 强国</h1>
+          <p class="large-subtitle">校园运动与强国任务，一个页面直达</p>
+        </div>
+      </div>
+
+      <!-- 运动通行证 Hero（乐跑/强国双色） -->
+      <div class="motion-hero" id="motionHero">
+        <div class="motion-aurora" aria-hidden="true"></div>
+        <div class="motion-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="hero-glass-row">
+          <span class="hero-kicker"><span class="hero-live"><span class="live-dot"></span></span><span id="heroKicker">天河 · 运动通行证</span></span>
+          <span class="hero-status checking" id="heroStatus"><span class="site-dot"></span><span id="siteBadgeText">检查中</span></span>
+        </div>
+        <h2 class="hero-title" id="heroTitle">今天也去跑一圈</h2>
+        <p class="hero-sub" id="heroSub">步道乐跑、闪动校园与综合运动平台，均已适配手机页面。</p>
+        <div class="hero-pills" id="heroPills"></div>
+        <div class="hero-actions">
+          <button class="hero-btn light" id="btnSiteLogin" type="button" hidden>登录站点</button>
+          <button class="hero-btn light" id="heroPrimary" type="button"><span>开始选择平台</span><svg class="ico" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button class="hero-btn ghost icon-only" id="heroRefresh" type="button" aria-label="刷新会话">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+        <div class="hero-foot">
+          <button class="hero-account" id="btnSiteMore" type="button">
+            <span class="mini-avatar">天</span><span id="heroAccountText">站点安全检查中</span>
+            <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <span class="hero-sep"></span>
+          <span id="heroSession">会话加密</span>
+        </div>
+      </div>
+
+      <!-- 最近使用 -->
+      <div class="recents-strip" id="recentsStrip" hidden>
+        <div class="recents-head"><span>最近使用</span><button class="text-link" id="btnClearRecents" type="button">清空</button></div>
+        <div class="chips-scroll" id="recentsChips"></div>
+      </div>
+
+      <!-- 液体分段 + 数量 -->
+      <div class="segment-wrap">
+        <div class="segmented liquid-pill service-seg" id="serviceSegmented" role="tablist" aria-label="服务分区">
+          <div class="seg-thumb" aria-hidden="true"></div>
+          <button class="seg-btn active" data-service-tab="run" type="button" role="tab" aria-selected="true">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="14" cy="4.4" r="3.4"/><path d="M9.4 21l2.2-5.3-2.3-2.2.9-4.6 3.1 1.7 3.4 1.2"/><path d="M10.6 8.9L8 11 5.4 10.1"/><path d="M14 16.4L17.4 21"/><path d="M10.1 13.6L6.9 17"/></svg>
+            <span>乐跑</span>
+          </button>
+          <button class="seg-btn" data-service-tab="study" type="button" role="tab" aria-selected="false">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M5 21V3.8"/><path d="M5 4.5c4.6-3 7.6 2.6 13.5-.3v8.6C12.6 15.6 9.6 10 5 13z"/></svg>
+            <span>学习强国</span>
+          </button>
+        </div>
+        <span class="seg-count" id="serviceCount">14</span>
+      </div>
+
+      <div id="serviceArea" class="service-area" aria-live="polite"></div>
+
+      <div class="ios-group service-foot-group">
+        <button class="ios-row clickable" id="btnOpenSite" type="button">
+          <span class="sq-icon bg-blue">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          </span>
+          <div class="row-stack">
+            <div class="row-main">打开天河完整站点</div>
+            <div class="row-sub">余额充值、我的订单与账户管理</div>
+          </div>
+          <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <button class="ios-row clickable" id="btnRefreshServices" type="button">
+          <span class="sq-icon bg-teal">
+            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </span>
+          <div class="row-stack">
+            <div class="row-main">刷新站点会话</div>
+            <div class="row-sub">重新检测登录状态并连接最优节点</div>
+          </div>
+          <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <p class="sec-foot">服务均在 App 内打开，已自动隐藏网页后台侧栏并适配手机屏幕。</p>
+    </section>
+
+    <!-- ==================== 视图 1：查进度 ==================== -->
+    <section class="view" id="view-progress" data-title="查进度" hidden>
+      <div class="large-header">
+        <h1 class="large-title">查进度</h1>
+        <p class="large-subtitle">实时追踪网课学习进度与一键申请补刷</p>
+      </div>
+
+      <div class="sec-label">学习平台账号</div>
+      <div class="ios-group">
+        <label class="ios-row" for="qUser">
+          <span class="sq-icon bg-blue">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 19.6c1.6-3.5 4.4-5.2 7.2-5.2s5.6 1.7 7.2 5.2"/></svg>
+          </span>
+          <span class="row-label">网课账号</span>
+          <input id="qUser" type="text" autocomplete="off" placeholder="手机号 / 学号">
+          <button class="clear-btn" type="button" data-clear="qUser" aria-label="清空" hidden>✕</button>
+        </label>
+
+        <label class="ios-row" for="qPass">
+          <span class="sq-icon bg-indigo">
+            <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.2a4 4 0 0 1 8 0v3.3"/></svg>
+          </span>
+          <span class="row-label">网课密码</span>
+          <input id="qPass" type="password" autocomplete="off" placeholder="学习平台密码">
+          <button class="row-icon-btn" type="button" data-toggle-pass="qPass" aria-label="显示或隐藏密码">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M2.2 12s3.6-6.8 9.8-6.8 9.8 6.8 9.8 6.8-3.6 6.8-9.8 6.8S2.2 12 2.2 12z"/><circle cx="12" cy="12" r="2.9"/></svg>
+          </button>
+        </label>
+      </div>
+
+      <!-- 历史账号快捷胶囊（点击即填并可一键直查） -->
+      <div class="saved-shelf" id="savedSection" hidden>
+        <div class="saved-shelf-head">
+          <span>最近查询（轻点即查）</span>
+        </div>
+        <div class="chips-scroll" id="savedChips"></div>
+      </div>
+
+      <div class="action-block">
+        <button class="ios-btn primary full" id="btnQuery" type="button">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.8"/><path d="M20.5 20.5l-4.2-4.2"/></svg>
+          <span>查询订单进度</span>
+        </button>
+      </div>
+
+      <!-- 查询结果与仪表盘区 -->
+      <div id="resultArea"></div>
+
+      <!-- 首页 Bento 概览与美学引导（无结果时平衡整屏空间） -->
+      <div id="homeBento" class="bento-section">
+        <div class="sec-label">快捷工作台</div>
+        <div class="bento-grid">
+          <button class="bento-card ios-card" id="bentoGoDeal" type="button">
+            <div class="bento-top">
+              <span class="sq-icon bg-green">
+                <svg viewBox="0 0 24 24"><path d="M6 7.5h12l1 12.5H5z"/><path d="M9 7.5a3 3 0 0 1 6 0"/></svg>
+              </span>
+              <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+            <div class="bento-title">接单台</div>
+            <div class="bento-sub" id="bentoDealStatus">选品 · 查课 · 批量交单</div>
+          </button>
+
+          <button class="bento-card ios-card" id="bentoPingHost" type="button">
+            <div class="bento-top">
+              <span class="sq-icon bg-teal">
+                <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1.2" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <span class="bento-pill" id="bentoPingBadge">测速</span>
+            </div>
+            <div class="bento-title">节点连通</div>
+            <div class="bento-sub" id="bentoHostName">点击检测线路延迟</div>
+          </button>
+        </div>
+
+        <div class="sec-label">使用提示</div>
+        <div class="ios-group">
+          <div class="ios-row static">
+            <span class="sq-icon bg-orange">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 1.9"/></svg>
+            </span>
+            <div class="row-stack">
+              <div class="row-main">可视化进度环与状态筛选</div>
+              <div class="row-sub">自动解析课程完成度，支持一键导出整单进度报告</div>
+            </div>
+          </div>
+          <div class="ios-row static">
+            <span class="sq-icon bg-purple">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            </span>
+            <div class="row-stack">
+              <div class="row-main">免密钥一键重刷补单</div>
+              <div class="row-sub">底栏支持按住左右滑动切换，丝滑直达各个工作区</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 2：接单 ==================== -->
+    <section class="view" id="view-deal" data-title="接单台" hidden>
+      <div class="large-header">
+        <h1 class="large-title">接单台</h1>
+        <p class="large-subtitle">商品检索、智能查课与批量交单管理</p>
+      </div>
+
+      <div class="ios-card empty-auth" id="dealAuthCard">
+        <div class="empty-orb">
+          <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </div>
+        <h2 class="empty-title">尚未配置对接凭证</h2>
+        <p class="empty-desc">拉取商品、查看余额与批量交单需要平台分配的 UID 与对接密钥，请先前往设置页填写保存。</p>
+        <button class="ios-btn primary" type="button" id="btnGoSettings">前往设置填写</button>
+      </div>
+
+      <div id="dealBody" hidden>
+        <!-- Apple Wallet 风格液态玻璃余额卡 -->
+        <div class="wallet-card ios-card">
+          <div class="wallet-glow" aria-hidden="true"></div>
+          <div class="wallet-top">
+            <div>
+              <div class="wallet-label">账户可用余额</div>
+              <div class="wallet-amount"><span class="yen">¥</span><span id="dealMoney">--</span></div>
+            </div>
+            <button class="liquid-pill wallet-refresh" id="btnMoney" type="button">
+              <svg class="ico" id="moneyRefreshIco" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <span>刷新</span>
+            </button>
+          </div>
+          <div class="wallet-foot">
+            <span id="walletUidTag">UID --</span>
+            <span class="dot-sep">·</span>
+            <span id="walletHostTag">自动优选节点</span>
+          </div>
+        </div>
+
+        <!-- iOS 液态玻璃滑动分段控件（支持点击 + 按住拖动） -->
+        <div class="segmented liquid-pill" id="dealSubTabs" role="tablist">
+          <div class="seg-thumb" aria-hidden="true"></div>
+          <button class="seg-btn active" data-sub="order" type="button">选品下单</button>
+          <button class="seg-btn" data-sub="jdtb" type="button">查单进度</button>
+          <button class="seg-btn" data-sub="ops" type="button">订单操作</button>
+        </div>
+
+        <!-- 子视图 1：选品下单 -->
+        <div class="subview" id="sub-order">
+          <div class="stepper ios-card" id="orderStepper">
+            <div class="step-node active" data-step="1"><span class="step-dot">1</span><span>选商品</span></div>
+            <div class="step-line"></div>
+            <div class="step-node" data-step="2"><span class="step-dot">2</span><span>查课选课</span></div>
+            <div class="step-line"></div>
+            <div class="step-node" data-step="3"><span class="step-dot">3</span><span>确认交单</span></div>
+          </div>
+
+          <div class="sec-head-row">
+            <span class="sec-label">第一步 · 选择课程商品</span>
+            <button class="text-link" id="btnOpenPicker" type="button">打开商品库 ›</button>
+          </div>
+          <div class="ios-card step-card">
+            <div class="product-pick" id="productPick" hidden>
+              <div class="pp-top">
+                <div class="pp-name" id="ppName"></div>
+                <span class="price-tag" id="ppPrice"></span>
+              </div>
+              <div class="pp-meta">
+                <span class="pill-tag" id="ppFen"></span>
+                <span class="muted" id="ppCid"></span>
+              </div>
+              <div class="pp-content" id="ppContent"></div>
+            </div>
+
+            <button class="pick-trigger" id="ppHint" type="button">
+              <span class="sq-icon bg-blue">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+              </span>
+              <div class="row-stack">
+                <div class="row-main">点击选择平台与课程商品</div>
+                <div class="row-sub">支持常用快捷选品、分类筛选与关键词搜索</div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+
+          <div class="sec-head-row">
+            <span class="sec-label">第二步 · 账号与查课</span>
+            <div class="head-links">
+              <button class="text-link" id="btnImportAccount" type="button">导入账号</button>
+              <button class="text-link" id="btnManual" type="button">手动填课</button>
+            </div>
+          </div>
+          <div class="ios-group">
+            <label class="ios-row" for="oUser">
+              <span class="sq-icon bg-blue">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 19.6c1.6-3.5 4.4-5.2 7.2-5.2s5.6 1.7 7.2 5.2"/></svg>
+              </span>
+              <span class="row-label">网课账号</span>
+              <input id="oUser" type="text" autocomplete="off" placeholder="学习平台账号">
+              <button class="clear-btn" type="button" data-clear="oUser" aria-label="清空" hidden>✕</button>
+            </label>
+
+            <label class="ios-row" for="oPass">
+              <span class="sq-icon bg-indigo">
+                <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.2a4 4 0 0 1 8 0v3.3"/></svg>
+              </span>
+              <span class="row-label">网课密码</span>
+              <input id="oPass" type="password" autocomplete="off" placeholder="学习平台密码">
+              <button class="row-icon-btn" type="button" data-toggle-pass="oPass" aria-label="显示或隐藏密码">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M2.2 12s3.6-6.8 9.8-6.8 9.8 6.8 9.8 6.8-3.6 6.8-9.8 6.8S2.2 12 2.2 12z"/><circle cx="12" cy="12" r="2.9"/></svg>
+              </button>
+            </label>
+
+            <div class="ios-row" id="schoolField">
+              <span class="sq-icon bg-orange">
+                <svg viewBox="0 0 24 24"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M6 10.5v5.5c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2v-5.5"/></svg>
+              </span>
+              <span class="row-label">学校名称</span>
+              <input id="oSchool" type="text" autocomplete="off" placeholder="留空默认「自动识别」">
+            </div>
+
+            <label class="ios-row" for="oPlatform">
+              <span class="sq-icon bg-teal">
+                <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </span>
+              <span class="row-label">接口 ID</span>
+              <input id="oPlatform" type="text" autocomplete="off" placeholder="选商品后自动绑定商品 ID">
+            </label>
+          </div>
+          <p class="sec-foot" id="platformBindHint">切换上方商品时，将自动绑定该商品对应的专属查课接口 ID 并重置课程列表。</p>
+
+          <div id="manualBox" hidden>
+            <div class="sec-label" style="margin-top:12px">手动指定课程（查不到课时使用）</div>
+            <div class="ios-group">
+              <label class="ios-row" for="oKcname">
+                <span class="row-label">课程名称</span>
+                <input id="oKcname" type="text" autocomplete="off" placeholder="输入完整课程名称">
+              </label>
+              <label class="ios-row" for="oKcid">
+                <span class="row-label">课程 ID</span>
+                <input id="oKcid" type="text" autocomplete="off" placeholder="输入课程 ID（选填）">
+              </label>
+            </div>
+          </div>
+
+          <div class="action-block">
+            <button class="ios-btn tonal full" id="btnGet" type="button">查询可选课程</button>
+          </div>
+
+          <div id="courseList" class="list"></div>
+
+          <div class="sec-label" style="margin-top:18px">第三步 · 订单参数与提交</div>
+          <div class="ios-card step-card">
+            <div id="extraFields"></div>
+            <div class="summary-box" id="orderSummary">尚未选择商品和课程</div>
+            <button class="ios-btn primary full" id="btnAdd" type="button" disabled>确认提交交单</button>
+            <div id="addResult" class="list"></div>
+          </div>
+        </div>
+
+        <!-- 子视图 2：查单进度 (jdtb) -->
+        <div class="subview" id="sub-jdtb" hidden>
+          <div class="sec-label">对接订单实时同步（jdtb）</div>
+          <div class="ios-group">
+            <label class="ios-row" for="jUser">
+              <span class="sq-icon bg-blue">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 19.6c1.6-3.5 4.4-5.2 7.2-5.2s5.6 1.7 7.2 5.2"/></svg>
+              </span>
+              <span class="row-label">网课账号</span>
+              <input id="jUser" type="text" autocomplete="off" placeholder="必填">
+            </label>
+            <label class="ios-row" for="jPass">
+              <span class="sq-icon bg-indigo">
+                <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.2a4 4 0 0 1 8 0v3.3"/></svg>
+              </span>
+              <span class="row-label">网课密码</span>
+              <input id="jPass" type="text" autocomplete="off" placeholder="选填">
+            </label>
+            <label class="ios-row" for="jKcid">
+              <span class="sq-icon bg-teal">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h4M7 14h8"/></svg>
+              </span>
+              <span class="row-label">课程 ID</span>
+              <input id="jKcid" type="text" autocomplete="off" placeholder="必填">
+            </label>
+            <label class="ios-row" for="jKcname">
+              <span class="sq-icon bg-purple">
+                <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+              </span>
+              <span class="row-label">课程名称</span>
+              <input id="jKcname" type="text" autocomplete="off" placeholder="选填">
+            </label>
+            <label class="ios-row" for="jPlatform">
+              <span class="sq-icon bg-orange">
+                <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </span>
+              <span class="row-label">接口 ID</span>
+              <input id="jPlatform" type="text" autocomplete="off" placeholder="选填，默认使用当前商品 ID">
+            </label>
+          </div>
+          <div class="action-block">
+            <button class="ios-btn primary full" id="btnJdtb" type="button">同步订单进度</button>
+          </div>
+          <div id="jdtbResult" class="list"></div>
+        </div>
+
+        <!-- 子视图 3：订单操作 -->
+        <div class="subview" id="sub-ops" hidden>
+          <div class="sec-label">订单干预参数</div>
+          <div class="ios-group">
+            <label class="ios-row" for="mYid">
+              <span class="sq-icon bg-orange">
+                <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+              </span>
+              <span class="row-label">订单号 yid</span>
+              <input id="mYid" type="text" autocomplete="off" placeholder="必填，输入要操作的订单号">
+              <button class="clear-btn" type="button" data-clear="mYid" aria-label="清空" hidden>✕</button>
+            </label>
+            <label class="ios-row" for="mNewpass">
+              <span class="sq-icon bg-indigo">
+                <svg viewBox="0 0 24 24"><path d="M12 17v2"/><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.2a4 4 0 0 1 8 0v3.3"/></svg>
+              </span>
+              <span class="row-label">新网课密码</span>
+              <input id="mNewpass" type="text" autocomplete="off" placeholder="仅修改密码时填写">
+            </label>
+            <label class="ios-row" for="mExam">
+              <span class="sq-icon bg-purple">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+              </span>
+              <span class="row-label">exam_id</span>
+              <input id="mExam" type="text" autocomplete="off" placeholder="仅提卷时填写考试 ID">
+            </label>
+          </div>
+          <p class="sec-foot">提示：执行「提交提卷」时，系统将自动附带「选品下单」中已填的学校与账号密码信息。</p>
+
+          <div class="op-actions">
+            <button class="ios-btn tonal" type="button" data-op="zt">暂停订单</button>
+            <button class="ios-btn tonal" type="button" data-op="tj">提交提卷</button>
+            <button class="ios-btn primary" type="button" data-op="xgmm">修改密码</button>
+          </div>
+          <div id="opResult" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 3：设置 ==================== -->
+    <section class="view" id="view-settings" data-title="设置" hidden>
+      <div class="large-header">
+        <h1 class="large-title">设置</h1>
+        <p class="large-subtitle">外观材质、平台对接凭证与本地存储</p>
+      </div>
+
+      <div class="sec-label">外观与液态玻璃</div>
+      <div class="ios-card" style="padding:12px">
+        <div class="segmented liquid-pill" id="themeSegmented" style="margin-bottom:0">
+          <div class="seg-thumb" aria-hidden="true"></div>
+          <button class="seg-btn" data-theme-opt="light" type="button">浅色</button>
+          <button class="seg-btn" data-theme-opt="dark" type="button">深色</button>
+          <button class="seg-btn" data-theme-opt="system" type="button">跟随系统</button>
+        </div>
+      </div>
+
+      <div class="sec-label" style="margin-top:18px">天河站点账号（乐跑 / 强国）</div>
+      <div class="ios-group">
+        <label class="ios-row" for="sSiteUser">
+          <span class="sq-icon bg-blue">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 19.6c1.6-3.5 4.4-5.2 7.2-5.2s5.6 1.7 7.2 5.2"/></svg>
+          </span>
+          <span class="row-label">站点账号</span>
+          <input id="sSiteUser" type="text" autocomplete="off" placeholder="登录天河的账号">
+        </label>
+        <label class="ios-row" for="sSitePass">
+          <span class="sq-icon bg-indigo">
+            <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.2a4 4 0 0 1 8 0v3.3"/></svg>
+          </span>
+          <span class="row-label">站点密码</span>
+          <input id="sSitePass" type="password" autocomplete="off" placeholder="仅保存在本机">
+          <button class="row-icon-btn" type="button" data-toggle-pass="sSitePass" aria-label="显示或隐藏密码">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M2.2 12s3.6-6.8 9.8-6.8 9.8 6.8 9.8 6.8-3.6 6.8-9.8 6.8S2.2 12 2.2 12z"/><circle cx="12" cy="12" r="2.9"/></svg>
+          </button>
+        </label>
+        <div class="ios-row">
+          <span class="sq-icon bg-green">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-3.4 8-9.2V5.4L12 2 4 5.4v7.4C4 18.6 12 22 12 22z"/><path d="M8.6 12l2.2 2.2 4.6-4.6"/></svg>
+          </span>
+          <div class="row-stack">
+            <div class="row-main">自动安全登录</div>
+            <div class="row-sub">打开乐跑 / 强国服务时自动识别图形验证码并登录</div>
+          </div>
+          <label class="switch">
+            <input id="sSiteAuto" type="checkbox" checked>
+            <span class="switch-track"></span>
+          </label>
+        </div>
+      </div>
+      <p class="sec-foot">账号仅用于登录 skyriver.icu 站点，保存在本机；自动登录由视觉模型识别验证码，失败时可手动完成。</p>
+      <div class="row" style="margin-top:10px">
+        <button class="ios-btn tonal grow" id="btnSiteLoginSettings" type="button">登录站点</button>
+        <button class="ios-btn grow" id="btnSiteCheck" type="button">检查会话</button>
+      </div>
+
+      <div class="sec-label" style="margin-top:18px">平台对接凭证（选填）</div>
+      <div class="ios-group">
+        <label class="ios-row" for="sUid">
+          <span class="sq-icon bg-blue">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2.2"/><path d="M15 9h3M15 13h3M6 16c.8-1.6 2-2.3 3-2.3s2.2.7 3 2.3"/></svg>
+          </span>
+          <span class="row-label">对接 UID</span>
+          <input id="sUid" type="text" inputmode="numeric" autocomplete="off" placeholder="例如 22120">
+        </label>
+
+        <label class="ios-row" for="sKey">
+          <span class="sq-icon bg-orange">
+            <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/></svg>
+          </span>
+          <span class="row-label">对接密钥</span>
+          <input id="sKey" type="password" autocomplete="off" placeholder="平台分配的 KEY">
+          <button class="row-icon-btn" type="button" data-toggle-pass="sKey" aria-label="显示或隐藏密钥">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M2.2 12s3.6-6.8 9.8-6.8 9.8 6.8 9.8 6.8-3.6 6.8-9.8 6.8S2.2 12 2.2 12z"/><circle cx="12" cy="12" r="2.9"/></svg>
+          </button>
+        </label>
+
+        <label class="ios-row" for="sPlatform">
+          <span class="sq-icon bg-teal">
+            <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </span>
+          <span class="row-label">默认平台</span>
+          <input id="sPlatform" type="text" autocomplete="off" placeholder="默认对接 ID（选填）">
+        </label>
+
+        <button class="ios-row clickable" id="btnPickHost" type="button">
+          <span class="sq-icon bg-purple">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          </span>
+          <span class="row-label">接口节点</span>
+          <span class="row-value" id="sHostLabel">skyriver.icu · 推荐</span>
+          <input type="hidden" id="sHost" value="https://skyriver.icu">
+          <svg class="chevron-ud" viewBox="0 0 24 24"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>
+        </button>
+      </div>
+      <p class="sec-foot">仅「查进度 / 申请重刷」无需填写以上凭证；保存后会自动同步接单台状态。</p>
+
+      <div class="row" style="margin-top:12px">
+        <button class="ios-btn primary grow" id="btnSave" type="button">保存设置</button>
+        <button class="ios-btn tonal" id="btnTest" type="button">测试连接</button>
+      </div>
+
+      <div class="sec-label" style="margin-top:22px">存储与关于</div>
+      <div class="ios-group">
+        <button class="ios-row clickable danger-row" id="btnClear" type="button">
+          <span class="sq-icon bg-red">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </span>
+          <span class="row-main danger-text">清除全部本地记录</span>
+          <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+
+        <div class="ios-row static">
+          <span class="sq-icon bg-gray">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+          </span>
+          <div class="row-stack">
+            <div class="row-main">天河助手 · iOS 26 Liquid Glass</div>
+            <div class="row-sub">支持 api.php 全量接口 · 底栏与抽屉均支持原生手势</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+</div><!-- /.app-stage -->
+
+<!-- 底部渐进式模糊遮罩 -->
+<div class="bottom-veil" aria-hidden="true"></div>
+
+<!-- iOS 26 紧凑悬浮液态玻璃胶囊底栏（支持点击 + 按住滑动果冻形变选择） -->
+<nav class="tabbar tabs-4" id="tabbar" aria-label="主导航">
+  <div class="tab-lens" id="tabLens" aria-hidden="true"></div>
+  <button class="tab active" data-view="lerun" data-index="0" type="button">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M13.5 5.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z"/><path d="M9 21l2.1-5.3-2.3-2.2.9-4.6 3.1 1.7 3.4 1.2"/><path d="M10.2 8.9L7.6 11 5 10.1"/><path d="M13.6 16.4L17 21"/><path d="M9.7 13.6L6.5 17"/></svg>
+    <span>乐跑·强国</span>
+  </button>
+  <button class="tab" data-view="progress" data-index="1" type="button">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M20.2 20.2l-4.1-4.1"/></svg>
+    <span>查进度</span>
+  </button>
+  <button class="tab" data-view="deal" data-index="2" type="button">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M6.2 7.5h11.6l1 12.5H5.2z"/><path d="M9 7.5a3 3 0 0 1 6 0"/></svg>
+    <span>接单</span>
+  </button>
+  <button class="tab" data-view="settings" data-index="3" type="button">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>设置</span>
+  </button>
+</nav>
+
+<!-- 商品库 iOS Sheet 底部抽屉（支持下拉手势关闭 + 最近常用商品） -->
+<div class="sheet" id="productSheet" hidden>
+  <div class="sheet-mask" id="sheetMask"></div>
+  <div class="sheet-panel" id="productSheetPanel">
+    <div class="sheet-drag-zone" id="productSheetDrag">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">选择商品 <small class="muted" id="classCount"></small></h3>
+        <div class="sheet-actions">
+          <button class="ios-btn small tonal" id="btnClass" type="button">刷新列表</button>
+          <button class="sheet-close" id="btnCloseSheet" type="button" aria-label="关闭">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-search-wrap">
+      <div class="ios-search">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
+        <input id="searchBox" type="search" autocomplete="off" placeholder="搜索课程、平台或分类（如：学习通）">
+        <button class="search-clear" id="searchClear" type="button" hidden>✕</button>
+      </div>
+      <div class="recent-products" id="recentProducts" hidden></div>
+      <div class="cat-strip" id="classChips"></div>
+    </div>
+
+    <div class="sheet-body" id="classList">
+      <div class="empty">尚未拉取商品，点击右上角「刷新列表」获取</div>
+    </div>
+  </div>
+</div>
+
+<!-- 通用 iOS 原生级选项弹出框（支持下拉关闭） -->
+<div class="sheet picker-sheet" id="iosPicker" hidden>
+  <div class="sheet-mask" id="pickerMask"></div>
+  <div class="picker-panel" id="pickerPanel">
+    <div class="sheet-drag-zone" id="pickerDrag">
+      <div class="sheet-grabber"></div>
+      <div class="picker-title" id="pickerTitle">选择项目</div>
+    </div>
+    <div class="ios-group picker-options" id="pickerOptions"></div>
+    <button class="ios-btn cancel-btn full" id="pickerCancel" type="button">取消</button>
+  </div>
+</div>
+
+<!-- iOS Alert 风格毛玻璃确认弹窗 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-mask" id="modalMask"></div>
+  <div class="ios-alert">
+    <div class="ios-alert-body">
+      <h3 class="ios-alert-title" id="modalTitle">确认</h3>
+      <p class="ios-alert-text" id="modalText"></p>
+    </div>
+    <div class="ios-alert-actions">
+      <button class="ios-alert-btn cancel" id="modalNo" type="button">取消</button>
+      <button class="ios-alert-btn confirm" id="modalYes" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- iOS 灵动胶囊状态提示 -->
+<div class="toast liquid-pill" id="toast" hidden>
+  <span class="toast-dot" id="toastDot"></span>
+  <span id="toastText"></span>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

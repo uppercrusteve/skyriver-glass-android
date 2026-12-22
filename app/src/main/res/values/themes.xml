@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base theme: edge-to-edge, transparent system bars, glass-tinted launch background. -->
+    <style name="Theme.Glass.Service" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#0A84FF</item>
+        <item name="colorAccent">#0A84FF</item>
+        <item name="android:windowBackground">#F5F8FD</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.Glass" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#7CC4FF</item>
+        <item name="colorPrimaryDark">#0E1626</item>
+        <item name="colorAccent">#7CC4FF</item>
+        <item name="android:windowBackground">@drawable/launch_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

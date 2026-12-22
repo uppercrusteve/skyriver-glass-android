@@ -1,0 +1,13 @@
+# machine-specific / build outputs
+local.properties
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.iml
+.idea/
+build-log.txt

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch background: deep sky gradient with a soft glowing orb behind the app icon. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#0B1324"
+                android:centerColor="#13294C"
+                android:endColor="#1F4E7A"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item
+        android:drawable="@drawable/launch_glow"
+        android:gravity="center" />
+</layer-list>
